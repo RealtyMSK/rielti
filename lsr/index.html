@@ -200,6 +200,7 @@ dialog::backdrop { background: rgba(20, 21, 25, .55); }
 #lc-out:empty { display: none; }
 #lc-out td.num { white-space: nowrap; text-align: right; }
 #lc-out td.num span, #lc-out td span.dash { display: block; font-size: 12.5px; }
+#lc-out tr.sh td { background: transparent; color: var(--accent); font-size: 13px; font-weight: 700; padding-top: 16px; border-top: 0; }
 #lc-out tr.hl td { background: var(--accent-soft); font-weight: 700; }
 #lc-out .callout { margin: 0; }
 </style>
@@ -786,7 +787,7 @@ document.getElementById("rates").innerHTML = rates.map(([bank, r, term, lim]) =>
       return 12;
     }
     const card = (h, body, note) => `<article class="card block"><h4>${h}</h4>${body}${note ? `<p class="note">${note}</p>` : ""}</article>`;
-    const kv = rows => `<div class="table-box"><table><tbody>${rows.map(([a, b, hi]) => `<tr${hi ? ' class="hl"' : ""}><td>${a}</td><td class="num">${b}</td></tr>`).join("")}</tbody></table></div>`;
+    const kv = rows => `<div class="table-box"><table><tbody>${rows.map(([a, b, hi]) => hi === 2 ? `<tr class="sh"><td colspan="2">${a}</td></tr>` : `<tr${hi ? ' class="hl"' : ""}><td>${a}</td><td class="num">${b}</td></tr>`).join("")}</tbody></table></div>`;
     const ann = (loan, r, y) => { const i = r / 12, n = y * 12; return loan * i / (1 - Math.pow(1 + i, -n)); };
 
     function calc() {
@@ -814,13 +815,16 @@ document.getElementById("rates").innerHTML = rates.map(([bank, r, term, lim]) =>
       h += card("Рассрочка · от спеццены", `<div class="table-box"><table><thead><tr><th>ПВ</th><th>Цена</th><th>Взнос сейчас</th><th>Ежемесячно</th><th>Остаток</th></tr></thead><tbody>${rows}</tbody></table></div>`,
         `Остаток — последним платежом в указанный месяц. Скидки указаны максимальные («до»). ${mk ? "Удорожание +5,5% не применяется при ПВ 70% и 80%. " : ""}Есть вариант ПВ 20% с остатком под 8% годовых (6% со свидетельством о рождении ребёнка): ПВ ${rub(R * (1 + mk) * 0.2)}, остаток ${mname(cur + t50)}.`);
       const cards = [];
+      // Платёж по ипотеке растёт по мере выдачи траншей: аннуитет на выданную сумму, ставка Сбера по траншам от 18,7%, 30 лет
+      const pays = segs => [["Ежемесячный платёж по кредиту", "", 2]].concat(segs.map(([a, b, loan]) => [b ? `${a}–${b}-й месяц · кредит ${rub(loan)}` : `с ${a}-го месяца · кредит ${rub(loan)}`, rub(ann(loan, 0.187, 30)) + "/мес"]));
+      const trNote = "Платежи ориентировочные: аннуитет на уже выданную сумму кредита по ставке от 18,7%, срок 30 лет. Точный график даст Сбербанк.";
       (p.tr || []).forEach(k => {
         const P5 = TR[k].price ? R * 0.95 : R;
         const base = TR[k].price ? [["Цена со скидкой 5%", rub(P5)]] : [];
-        if (k === "s6") cards.push(card("Транши Сбербанка · 6 месяцев", kv([...base, ["1-й транш: ПВ 20,1% свои", rub(P5 * 0.201), 1], ["+ кредит в 1-м транше", rub(100000)], [`2-й транш · ${mname(cur + 6)}`, rub(P5 * 0.799 - 100000), 1]])));
-        if (k === "s12") cards.push(card("Транши Сбербанка · 12 месяцев", kv([...base, ["1-й транш: ПВ 20,1% свои", rub(P5 * 0.201), 1], ["+ 10% кредитных", rub(P5 * 0.099)], [`2-й транш 70% · ${mname(cur + 12)}`, rub(P5 * 0.7), 1]])));
-        if (k === "s24a") cards.push(card("Транши Сбербанка · 2 года, ПВ 20,1%", kv([...base, ["ПВ 20,1% свои", rub(P5 * 0.201), 1], ["+ 10% кредитных", rub(P5 * 0.099)], [`20% · ${mname(cur + 12)}`, rub(P5 * 0.2)], [`50% · ${mname(cur + 24)}`, rub(P5 * 0.5), 1]])));
-        if (k === "s24b") cards.push(card("Транши Сбербанка · 2 года, ПВ 30%", kv([...base, ["ПВ 30% свои", rub(P5 * 0.3), 1], ["+ кредит", rub(100000)], [`20% · ${mname(cur + 12)}`, rub(P5 * 0.2)], [`Остаток · ${mname(cur + 24)}`, rub(P5 * 0.5 - 100000), 1]])));
+        if (k === "s6") cards.push(card("Транши Сбербанка · 6 месяцев", kv([...base, ["1-й транш: ПВ 20,1% свои", rub(P5 * 0.201), 1], ["+ кредит в 1-м транше", rub(100000)], [`2-й транш · ${mname(cur + 6)}`, rub(P5 * 0.799 - 100000), 1], ...pays([[1, 6, 100000], [7, 0, P5 * 0.799]])]), trNote));
+        if (k === "s12") cards.push(card("Транши Сбербанка · 12 месяцев", kv([...base, ["1-й транш: ПВ 20,1% свои", rub(P5 * 0.201), 1], ["+ 10% кредитных", rub(P5 * 0.099)], [`2-й транш 70% · ${mname(cur + 12)}`, rub(P5 * 0.7), 1], ...pays([[1, 12, P5 * 0.099], [13, 0, P5 * 0.799]])]), trNote));
+        if (k === "s24a") cards.push(card("Транши Сбербанка · 2 года, ПВ 20,1%", kv([...base, ["ПВ 20,1% свои", rub(P5 * 0.201), 1], ["+ 10% кредитных", rub(P5 * 0.099)], [`20% · ${mname(cur + 12)}`, rub(P5 * 0.2)], [`50% · ${mname(cur + 24)}`, rub(P5 * 0.5), 1], ...pays([[1, 12, P5 * 0.099], [13, 24, P5 * 0.299], [25, 0, P5 * 0.799]])]), trNote));
+        if (k === "s24b") cards.push(card("Транши Сбербанка · 2 года, ПВ 30%", kv([...base, ["ПВ 30% свои", rub(P5 * 0.3), 1], ["+ кредит", rub(100000)], [`20% · ${mname(cur + 12)}`, rub(P5 * 0.2)], [`Остаток · ${mname(cur + 24)}`, rub(P5 * 0.5 - 100000), 1], ...pays([[1, 12, 100000], [13, 24, 100000 + P5 * 0.2], [25, 0, P5 * 0.7]])]), trNote));
       });
       if (p.dkp) { const loan = R * 0.799; cards.push(card("Совкомбанк · сниженный платёж 12 мес", kv([["ПВ 20,1%", rub(R * 0.201), 1], ["Кредит (80%)", rub(loan)], ["Платёж в льготный период", rub(loan * 0.005) + "/мес", 1], ["Потом ставка до 18,49% · 30 лет", "≈ " + rub(ann(loan, 0.1849, 30)) + "/мес"]]), "Комиссия 0,5% от суммы кредита в месяц ≈ 4,4% годовых. Только ДКП.")); }
       if (B) { const loan = B * 0.799; cards.push(card("Субсидированные ставки · от базовой цены", kv([["ПВ 20,1%", rub(B * 0.201), 1], ["Кредит", rub(loan)], ["Совкомбанк от 8,49% (первые 11 мес)", rub(ann(loan, 0.0849, 20)) + "/мес"], ["МКБ 11,9% · 15 лет", rub(ann(loan, 0.119, 15)) + "/мес"], ["ВТБ 13,4% · 30 лет", rub(ann(loan, 0.134, 30)) + "/мес"]]), "Платежи ориентировочные, аннуитет. Скидка зависит от ПВ."));
