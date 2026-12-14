@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Текта: условия реализации, декабрь 2026</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+/* Бордово-пудровая гамма: тёмная шапка, липкая навигация, выбор ЖК, сводная таблица. Одна светлая тема. */
+:root {
+  --bg: #f6f2f2;
+  --surface: #ffffff;
+  --soft: #f3ecec;
+  --fg: #2a1a20;
+  --muted: #76666b;
+  --line: #e6dcdd;
+  --plum: #4a1c2c;
+  --plum-2: #36131f;
+  --accent: #9b3a4c;
+  --accent-soft: #f6e6e9;
+  --font: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 60px); }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 var(--font); }
+.wrap { max-width: 1060px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+a { color: var(--accent); font-weight: 600; }
+
+header.top { background: var(--plum); color: #fff; }
+header.top .wrap { padding-block: 18px 40px; }
+.back { display: inline-block; color: #d9c4c9; text-decoration: none; font-size: 13px; font-weight: 600; margin-bottom: 26px; }
+.back:hover, .back:focus-visible { color: #fff; }
+.eyebrow { font: 700 12px/1 var(--font); letter-spacing: .14em; text-transform: uppercase; color: #d9a9b3; }
+.rule { width: 120px; height: 3px; background: var(--accent); margin: 16px 0 18px; }
+h1 { font: 500 clamp(30px, 5.6vw, 52px)/1.08 var(--font); margin: 0 0 14px; letter-spacing: -.02em; text-wrap: balance; }
+h1 b { font-weight: 800; }
+.lead { color: #e9dbde; max-width: 62ch; margin: 0; font-size: 16px; }
+
+nav.sections { position: sticky; top: 0; z-index: 5; background: var(--plum-2); }
+nav.sections .wrap { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+nav.sections a { flex: none; padding: 14px; color: #d9c4c9; text-decoration: none; font: 700 13px/1 var(--font); white-space: nowrap; border-bottom: 3px solid transparent; }
+nav.sections a:hover, nav.sections a:focus-visible { color: #fff; border-bottom-color: #d9a9b3; outline: none; }
+
+main section { padding-block: 48px 8px; }
+.kicker { font: 700 11.5px/1 var(--font); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+h2 { font: 700 clamp(22px, 3.4vw, 30px)/1.15 var(--font); margin: 0 0 8px; color: var(--plum); letter-spacing: -.01em; text-wrap: balance; }
+.sub { color: var(--muted); margin: 0 0 20px; max-width: 72ch; }
+h3 { font: 700 16px/1.35 var(--font); margin: 0 0 6px; }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.tile { background: var(--soft); padding: 18px 20px 20px; display: grid; gap: 8px; align-content: start; }
+.tile.dark { background: var(--plum); color: #fff; }
+.tile .lbl { font: 700 11px/1.3 var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.tile.dark .lbl, .tile.dark .cap { color: #d9a9b3; }
+.tile .big { font: 700 34px/1 var(--font); color: var(--plum); font-variant-numeric: tabular-nums; }
+.tile.dark .big { color: #fff; font-size: 30px; }
+.tile .big small { font-size: 14px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+.tile .cap { font: 700 10.5px/1.3 var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.fine { font-size: 13px; color: var(--muted); margin: 14px 0 0; }
+
+.offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.offer { display: flex; flex-direction: column; gap: 6px; padding: 18px; background: var(--surface); color: var(--fg); text-decoration: none; border-top: 3px solid var(--accent); min-width: 0; }
+.offer:hover, .offer:focus-visible { background: var(--accent-soft); outline: none; }
+.o-proj { font: 700 11px/1 var(--font); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.o-big { font: 800 26px/1.1 var(--font); color: var(--plum); }
+.o-big small { font-size: 14px; font-weight: 600; color: var(--muted); }
+.o-text { font-size: 14px; line-height: 1.5; }
+.o-more { margin-top: auto; padding-top: 4px; font: 700 13px/1 var(--font); color: var(--accent); }
+
+.picker { display: flex; flex-wrap: wrap; gap: 6px; }
+.pbtn { font: 700 14px/1 var(--font); padding: 12px 16px; border: 1px solid var(--line); cursor: pointer; background: var(--surface); color: var(--fg); }
+.pbtn small { display: block; font-weight: 500; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+.pbtn:hover { border-color: var(--accent); }
+.pbtn:focus-visible { outline: 3px solid var(--plum); outline-offset: 2px; }
+.pbtn[aria-pressed="true"] { background: var(--plum); border-color: var(--plum); color: #fff; }
+.pbtn[aria-pressed="true"] small { color: #d9a9b3; }
+
+.panel { margin-top: 20px; display: grid; gap: 14px; }
+.phead { background: var(--plum); color: #fff; padding: 22px; display: grid; gap: 14px; }
+.phead .eyebrow { color: #d9a9b3; }
+.phead h3 { font: 700 clamp(26px, 4.4vw, 40px)/1.05 var(--font); margin: 0; letter-spacing: -.01em; }
+.phead h3 small { font-size: .45em; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #d9a9b3; margin-left: 10px; white-space: nowrap; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px 30px; margin: 0; }
+.facts div { display: grid; gap: 3px; }
+.facts dt { font: 700 10.5px/1 var(--font); letter-spacing: .1em; text-transform: uppercase; color: #c9a3ab; }
+.facts dd { margin: 0; font: 700 16px/1.3 var(--font); }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.card { background: var(--surface); padding: 20px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.card h4 { font: 800 14px/1.2 var(--font); letter-spacing: .06em; text-transform: uppercase; margin: 0; color: var(--plum); padding-bottom: 10px; border-bottom: 3px solid var(--accent-soft); }
+.card h4 span { font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--muted); }
+.kv { display: grid; gap: 6px; margin: 0; }
+.kv div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.kv dt { color: var(--muted); font-size: 14px; }
+.kv dd { margin: 0; font: 800 18px/1.25 var(--font); color: var(--plum); text-align: right; font-variant-numeric: tabular-nums; }
+.kv dd.sm { font-size: 15px; font-weight: 700; }
+.sched { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; font-size: 14px; }
+.sched-h { font: 700 11px/1 var(--font); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-top: 2px; }
+.sched li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.sched li:last-child { border-bottom: 0; }
+.sched li b { color: var(--plum); }
+.mort { list-style: none; margin: 0; padding: 0; display: grid; }
+.mort li { padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.mort li:last-child { border-bottom: 0; }
+.mort li b { color: var(--plum); }
+.mort li span { display: block; color: var(--muted); font-size: 13px; }
+.mort li.no { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); }
+.mort li.no em { font-style: normal; font: 700 11px/1.8 var(--font); letter-spacing: .08em; text-transform: uppercase; }
+.flag { background: var(--accent-soft); border-left: 4px solid var(--accent); padding: 12px 16px; font-size: 14px; }
+.flag b { color: var(--plum); }
+.note { font-size: 13px; color: var(--muted); margin: 0; }
+
+.calc { background: var(--surface); display: grid; grid-template-columns: minmax(220px, 300px) 1fr; }
+@media (max-width: 760px) { .calc { grid-template-columns: 1fr; } }
+.calc-lot { background: var(--soft); padding: 20px; display: grid; gap: 10px; align-content: start; }
+.calc-lot .lot { font: 700 18px/1.25 var(--font); color: var(--plum); }
+.calc-lot .lot span { display: block; font: 500 14px/1.5 var(--font); color: var(--muted); }
+.price { display: grid; gap: 2px; }
+.price b { font: 800 24px/1.1 var(--font); color: var(--plum); font-variant-numeric: tabular-nums; }
+.price s { color: var(--muted); font-size: 15px; }
+.price span { font-size: 12.5px; color: var(--muted); }
+.calc-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.calc-col { padding: 18px 20px; display: grid; gap: 0; align-content: start; }
+.calc-col + .calc-col { border-left: 1px solid var(--line); }
+@media (max-width: 560px) { .calc-col + .calc-col { border-left: 0; border-top: 1px solid var(--line); } }
+.calc-col h5 { margin: 0 0 8px; font: 800 12px/1.3 var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.calc-col .row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; font-variant-numeric: tabular-nums; }
+.calc-col .row:last-of-type { border-bottom: 0; }
+.calc-col .row b { white-space: nowrap; }
+.calc-col .row.hi { background: var(--plum); color: #fff; margin: 4px -10px; padding: 9px 10px; border: 0; }
+.calc-col .row.hi + .row { border-top: 0; }
+.calc-col .row.save b { color: var(--accent); }
+.calc-col p { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+
+.table-box { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { font: 700 11px/1.3 var(--font); letter-spacing: .08em; text-transform: uppercase; color: #fff; background: var(--plum); white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: #fbf8f8; }
+td.proj { font-weight: 800; white-space: nowrap; }
+td.proj a { color: inherit; text-decoration: none; border-bottom: 1px dashed var(--muted); }
+td.proj a:hover { color: var(--accent); border-color: var(--accent); }
+td.proj span { display: block; font-weight: 500; color: var(--muted); font-size: 12.5px; }
+.dash { color: var(--muted); }
+.ok { color: var(--accent); font-weight: 700; }
+
+footer { margin-top: 56px; background: var(--plum-2); color: #c9b3b8; font-size: 13px; }
+footer .wrap { padding-block: 28px 36px; }
+
+dialog.sdlg { border: 0; padding: 0; width: min(760px, calc(100% - 32px)); max-height: calc(100% - 32px); background: var(--bg); color: var(--fg); overflow: auto; }
+dialog.sdlg::backdrop { background: rgba(30, 12, 18, .62); }
+.dhead { background: var(--plum); color: #fff; padding: 22px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.dhead h2 { color: #fff; margin: 8px 0 0; }
+.dx { flex: none; border: 0; background: rgba(255,255,255,.16); color: #fff; width: 40px; height: 40px; font: 700 22px/1 var(--font); cursor: pointer; }
+.dx:hover, .dx:focus-visible { background: rgba(255,255,255,.3); outline: none; }
+.sbody { padding: 18px; display: grid; gap: 14px; }
+.sout { display: grid; gap: 12px; }
+.stiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.stiles div { background: var(--surface); padding: 14px 16px; display: grid; gap: 4px; }
+.stiles b { font: 800 28px/1 var(--font); color: var(--accent); font-variant-numeric: tabular-nums; }
+.stiles span { font-size: 13px; color: var(--muted); }
+.sbtn { justify-self: start; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: 700 13px/1 var(--font); padding: 11px 14px; cursor: pointer; }
+.sbtn:hover, .sbtn:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <a class="back" href="../">← Все застройщики</a>
+  <div class="eyebrow">Текта · квартиры и офисы · все проекты</div>
+  <div class="rule"></div>
+  <h1><b>Условия реализации</b><br>декабрь 2026</h1>
+  <p class="lead">Действуют с 1 по 31 декабря. Бронирование, ипотека, рассрочки и примеры расчётов по ЖК Эвер, Эра, Твелв, Пыжёвский и бизнес-центру ЭИР. Выберите проект, чтобы увидеть его условия.</p>
+</div></header>
+
+<nav class="sections" aria-label="Разделы"><div class="wrap">
+  <a href="#main">Главное</a>
+  <a href="#by-project">Условия по ЖК</a>
+  <a href="#summary">Сводка</a>
+  <a href="#mortgage">Ипотека</a>
+  <a href="#booking">Бронирование</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="main">
+  <p class="kicker">Декабрь 2026</p>
+  <h2>Главное в этом месяце</h2>
+  <div class="offers">
+    <a class="offer" href="#era-2" data-offer="era2-4e"><span class="o-proj">Эра · 2-я очередь</span><span class="o-big">ПВ 20% <small>· 200 000 ₽/мес</small></span><span class="o-text">Уникальные условия в декабре на лоты формата 4E в корпусе 6.</span><span class="o-more">Условия Эры →</span></a>
+    <a class="offer" href="#ever" data-offer="ever"><span class="o-proj">Эвер · готовый проект</span><span class="o-big">ПВ 20% <small>· 120 000 ₽/мес</small></span><span class="o-text">Рассрочка до 30.12.2027 со скидкой: пример 4E — 47,5 млн вместо 58,6 млн.</span><span class="o-more">Условия Эвера →</span></a>
+    <a class="offer" href="#mortgage" data-offer="sub44"><span class="o-proj">Ипотека · все жилые ЖК</span><span class="o-big">4,4% <small>· 18 месяцев</small></span><span class="o-text">Субсидированная ставка без удорожания, ПВ от 20,1%.</span><span class="o-more">Ипотечные программы →</span></a>
+    <a class="offer" href="#eir" data-offer="eir"><span class="o-proj">ЭИР · офисы класса A</span><span class="o-big">до 10% <small>скидки</small></span><span class="o-text">Беспроцентная рассрочка, лизинг и отсрочка с возвратом НДС 22%.</span><span class="o-more">Условия ЭИР →</span></a>
+  </div>
+</section>
+
+<section id="by-project">
+  <p class="kicker">Выбор проекта</p>
+  <h2>Условия по ЖК</h2>
+  <p class="sub">Нажмите на проект: ниже соберутся ипотека, рассрочки, график платежей и пример расчёта.</p>
+  <div class="picker" id="picker" role="group" aria-label="Проекты"></div>
+  <div class="panel" id="panel" aria-live="polite"></div>
+</section>
+
+<section id="summary">
+  <p class="kicker">Все проекты</p>
+  <h2>Сводка</h2>
+  <p class="sub">Коротко по каждому проекту. Название ведёт к подробным условиям.</p>
+  <div class="table-box"><table>
+    <thead><tr><th>Проект</th><th>Договор</th><th>Семейная</th><th>Рассрочка: ПВ</th><th>Срок</th><th>Платёж в месяц</th></tr></thead>
+    <tbody id="sum-body"></tbody>
+  </table></div>
+</section>
+
+<section id="mortgage">
+  <p class="kicker">Жилые проекты</p>
+  <h2>Ипотечные программы</h2>
+  <p class="sub">Одинаковые для Эвера, Эры и Твелва. Во 2-й очереди Эры дополнительно доступна семейная ипотека. Подробный расчёт делается на встрече.</p>
+  <div class="grid">
+    <div class="card"><h4>Субсидированная ставка</h4><dl class="kv"><div><dt>Ставка</dt><dd>4,4%</dd></div><div><dt>Льготный период</dt><dd class="sm">18 месяцев</dd></div><div><dt>Удорожание</dt><dd class="sm">без удорожания</dd></div><div><dt>ПВ</dt><dd class="sm">от 20,1%</dd></div></dl></div>
+    <div class="card"><h4>Субсидия с удорожанием</h4><dl class="kv"><div><dt>Ставка</dt><dd>от 11,9%</dd></div><div><dt>Период</dt><dd class="sm">на весь срок</dd></div><div><dt>ПВ</dt><dd class="sm">от 20,1%</dd></div></dl></div>
+    <div class="card"><h4>Классическая ипотека</h4><dl class="kv"><div><dt>Ставка</dt><dd>от 17,5%</dd></div></dl></div>
+    <div class="card"><h4>Семейная ипотека <span>· только Эра, 2-я очередь</span></h4><dl class="kv"><div><dt>Ставка</dt><dd>от 4%</dd></div><div><dt>Комбо семейная</dt><dd class="sm">доступна</dd></div></dl><p class="note">Условия уточняются у банков-партнёров. В готовых проектах (Эвер, Эра 1, Твелв) семейной ипотеки нет.</p></div>
+  </div>
+</section>
+
+<section id="booking">
+  <p class="kicker">Общие условия</p>
+  <h2>Условия бронирования</h2>
+  <div class="tiles">
+    <div class="tile"><span class="lbl">100% оплата</span><span class="big">5<small>рабочих дней</small></span></div>
+    <div class="tile"><span class="lbl">Ипотека · одобрена</span><span class="big">7<small>рабочих дней</small></span></div>
+    <div class="tile"><span class="lbl">Ипотека · не одобрена</span><span class="big">10<small>рабочих дней</small></span></div>
+    <div class="tile"><span class="lbl">Трейд-ин</span><span class="big">25/90<small>дней</small></span></div>
+    <div class="tile dark"><span class="lbl">Платное бронирование · квартиры</span><span class="big">100 000 ₽</span><span class="cap">Договор оферты</span></div>
+    <div class="tile dark"><span class="lbl">Платное бронирование · офисы</span><span class="big">500 000 ₽</span><span class="cap">Договор оферты</span></div>
+  </div>
+  <p class="fine">Стоимость договора оферты входит в прайсовую стоимость объекта. По всем объектам договоры оферты невозвратные, исключение — отказ трёх банков по ипотеке.</p>
+</section>
+
+</main>
+
+<footer><div class="wrap">Условия реализации Текта на декабрь 2026 года, собраны из презентации застройщика. Расчёты предварительные и не являются публичной офертой; точный расчёт делается на встрече с клиентом, индивидуальные условия рассрочки согласуются отдельно.</div></footer>
+
+<dialog class="sdlg" id="stats-dlg" aria-labelledby="stats-title">
+  <div class="dhead"><div><div class="eyebrow">Только для владельца</div><h2 id="stats-title">Статистика · Текта</h2></div><button type="button" class="dx" id="stats-x" aria-label="Закрыть">×</button></div>
+  <div class="sbody"><p class="sub" style="margin:0">Сервис считает только количество и не знает, кто именно заходил.</p><div id="stats-out" class="sout"></div></div>
+</dialog>
+
+<script>
+// Статистика: бесплатный счётчик Abacus без регистрации, только количества.
+const STATS_NS = "prostor-tekta-ab7b1d";
+const STATS_API = "https://abacus.jasoncameron.dev";
+let inFrame = true; try { inFrame = window.self !== window.top; } catch (e) {}
+function hit(key) { if (inFrame) return; try { fetch(`${STATS_API}/hit/${STATS_NS}/${key}`, { keepalive: true, mode: "cors" }).catch(() => {}); } catch (e) {} }
+
+const MORT_READY = [
+  { no: "Семейная ипотека" },
+  { t: "<b>Классическая ипотека</b> от 17,5%" },
+  { t: "Субсидирование с удорожанием от <b>11,9%</b> на весь срок", s: "ПВ от 20,1%" },
+  { t: "Субсидированная ставка <b>4,4%</b> без удорожания", s: "Льготный период 18 месяцев · ПВ от 20,1%" }
+];
+const MORT_ERA2 = [
+  { t: "<b>Семейная ипотека</b> от 4%", s: "Условия уточняются у банков-партнёров" },
+  { t: "<b>Комбо</b> семейная ипотека" },
+  { t: "<b>Классическая ипотека</b> от 17,5%" },
+  { t: "Субсидирование с удорожанием от <b>11,9%</b> на весь срок", s: "ПВ от 20,1%" },
+  { t: "Субсидированная ставка <b>4,4%</b> без удорожания", s: "Льготный период 18 месяцев · ПВ от 20,1%" }
+];
+
+const P = [
+  { id: "ever", name: "Эвер", tag: "готовый проект", short: "готовый", deal: "ДКП · ПДКП", family: false,
+    mort: MORT_READY,
+    inst: [{ title: "Рассрочка · длинная", pv: "от 20%", term: "до 30.12.2027", pay: "120 000 ₽",
+      sched: [["до 30.12.2026", "10%"], ["до 30.03.2027", "10%"], ["до 30.06.2027", "10%"], ["до 30.09.2027", "20%"], ["30.12.2027", "остаток"]] }],
+    calcs: [{ lot: "Квартира 4E", info: "6 корпус · 24 этаж · 84,9 м²", old: "58 589 490 ₽", oldCap: "прайсовая стоимость", price: "47 476 487 ₽", cap: "со скидкой при рассрочке",
+      cols: [{ h: "Рассрочка до 30.12.2027", rows: [["hi", "ПВ 20% · 01.12.2026", "9 495 297 ₽"], ["", "Ежемесячно", "120 000 ₽"], ["", "10% · декабрь 2026", "4 747 648 ₽"], ["", "10% · март 2027", "4 747 648 ₽"], ["", "10% · июнь 2027", "4 747 648 ₽"], ["", "20% · сентябрь 2027", "9 495 297 ₽"], ["hi", "Остаток · 30.12.2027", "13 282 949 ₽"]] }] }] },
+
+  { id: "era-1", name: "Эра", tag: "1-я очередь сдана", short: "1-я очередь", deal: "ПДКП · ДКП", family: false,
+    mort: MORT_READY,
+    inst: [{ title: "Рассрочка · длинная", pv: "от 30%", term: "до 30.03.2028", pay: "250 000 ₽", pay2: ["Для квартир до 50 м²", "150 000 ₽"],
+      sched: [["до 30.06.2027", "20%"], ["до 30.12.2027", "30%"], ["30.03.2028", "остаток"]] }],
+    calcs: [{ lot: "Квартира 3E", info: "3 корпус · 3 этаж · 59,8 м²", old: "47 869 900 ₽", oldCap: "базовая стоимость", price: "46 336 803 ₽", cap: "со скидкой при рассрочке",
+      cols: [{ h: "Рассрочка до 30.03.2028", rows: [["hi", "ПВ 30% · 01.12.2026", "13 901 041 ₽"], ["", "Ежемесячно", "250 000 ₽"], ["", "20% · июнь 2027", "9 267 360 ₽"], ["", "30% · декабрь 2027", "13 901 040 ₽"], ["hi", "Остаток · 30.03.2028", "6 267 360 ₽"]] }] }] },
+
+  { id: "era-2", name: "Эра", tag: "2-я очередь · сдача II кв. 2029", short: "2-я очередь", deal: "ДДУ", family: true,
+    mort: MORT_ERA2,
+    flag: "<b>Уникальные условия в декабре</b> на лоты формата 4E, корпус 6: ПВ от 20%, ежемесячный платёж 200 000 ₽. Подробности на встрече с персональным менеджером.",
+    inst: [
+      { title: "Рассрочка · до 49,9 м²", pv: "от 30%", term: "до 28.02.2029", pay: "150 000 ₽", sched: [["до 30.05.2027", "10%"], ["до 30.01.2028", "20%"], ["до 30.08.2028", "20%"], ["до 28.02.2029", "остаток"]] },
+      { title: "Рассрочка · от 50 м²", pv: "от 30%", term: "до 28.02.2029", pay: "250 000 ₽", sched: [["до 30.05.2027", "10%"], ["до 30.01.2028", "20%"], ["до 30.08.2028", "20%"], ["до 28.02.2029", "остаток"]] }
+    ],
+    calcs: [
+      { lot: "Квартира 2E", info: "4 корпус · 4 этаж · 40,9 м²", price: "31 558 440 ₽", cap: "прайсовая стоимость",
+        cols: [{ h: "Рассрочка до 28.02.2029", rows: [["hi", "ПВ 30% · 01.12.2026", "9 437 532 ₽"], ["", "Ежемесячно", "150 000 ₽"], ["", "10% · май 2027", "3 145 844 ₽"], ["", "20% · январь 2028", "6 291 688 ₽"], ["", "20% · август 2028", "6 291 688 ₽"], ["hi", "Остаток · 28.02.2029", "2 991 688 ₽"]] }] },
+      { lot: "Квартира 4E · декабрьские условия", info: "6 корпус · 8 этаж · 101,2 м²", price: "56 621 400 ₽", cap: "прайсовая стоимость",
+        cols: [{ h: "Рассрочка до 28.02.2029", rows: [["hi", "ПВ 20% · 01.12.2026", "11 304 280 ₽"], ["", "Ежемесячно", "200 000 ₽"], ["", "10% · май 2027", "5 652 140 ₽"], ["", "20% · январь 2028", "11 304 280 ₽"], ["", "20% · август 2028", "11 304 280 ₽"], ["hi", "Остаток · 28.02.2029", "12 556 420 ₽"]] }] }
+    ] },
+
+  { id: "twelve", name: "Твелв", tag: "готовый проект", short: "готовый", deal: "ПДКП · ДКП", family: false,
+    mort: MORT_READY,
+    inst: [
+      { title: "Рассрочка · короткая", pv: "от 30%", term: "до 31.10.2027", pay: "120 000 ₽", sched: [["31.10.2027", "остаток"]] },
+      { title: "Рассрочка · длинная", pv: "от 20%", term: "до 31.05.2028", pay: "120 000 ₽", sched: [["до 28.02.2027", "10%"], ["до 30.06.2027", "20%"], ["до 30.11.2027", "20%"], ["31.05.2028", "остаток"]] }
+    ],
+    calcs: [{ lot: "Квартира 1K", info: "3 корпус · 23 этаж · 39,7 м²", price: "25 844 700 ₽", cap: "базовая стоимость",
+      cols: [
+        { h: "Короткая · до октября 2027", rows: [["save", "Цена со скидкой", "23 785 124 ₽"], ["hi", "ПВ 30%", "7 105 537 ₽"], ["", "Ежемесячно", "120 000 ₽"], ["hi", "Остаток · октябрь 2027", "15 602 659 ₽"]], p: "Всего 11 платежей: взнос на старте, 9 месяцев и финальный остаток." },
+        { h: "Длинная · до мая 2028", rows: [["save", "Цена со скидкой", "24 557 465 ₽"], ["hi", "ПВ 20%", "4 891 493 ₽"], ["", "Ежемесячно", "120 000 ₽"], ["", "10% · февраль 2027", "2 445 747 ₽"], ["", "20% · июнь 2027", "4 891 493 ₽"], ["", "20% · ноябрь 2027", "4 891 493 ₽"], ["hi", "Остаток · май 2028", "5 777 240 ₽"]], p: "Более длинный срок снижает ежемесячную нагрузку и размер остатка." }
+      ] }] },
+
+  { id: "pyzh", name: "Пыжёвский", tag: "ДДУ", short: "ДДУ", deal: "ДДУ", family: null,
+    inst: [{ title: "Беспроцентная рассрочка", pv: "от 30%", term: "до 30.06.2029", pay: "ежемесячно или ежеквартально", sched: [["до 30.06.2029", "остаток"]] }],
+    note: "В презентации для Пыжёвского указана только беспроцентная рассрочка; ипотечные программы и пример расчёта уточняйте у застройщика." },
+
+  { id: "eir", name: "ЭИР", tag: "офисы · сдача IV кв. 2028", short: "офисы, класс A", deal: "ДДУ · ДКПБН", family: null, office: true,
+    sub: "Премиальный бизнес-центр класса A на Ходынском поле",
+    flag: "<b>Скидки до 10%.</b> По лизингу, рассрочке и отсрочке — возврат НДС 22% с каждого платежа.",
+    blocks: [
+      { title: "Ипотека · физлица", kv: [["Ставка", "от 18,9%"], ["Срок", "21 год"], ["ПВ", "от 20,1%"]] },
+      { title: "Ипотека · юрлица", kv: [["Льготная ставка до 09.2028", "8%"], ["Срок", "15 лет"], ["ПВ", "от 25%"]], n: "Возврат НДС по окончании строительства." },
+      { title: "Лизинг · юрлица", kv: [["ПВ", "от 20%"], ["Срок", "до 10 лет"], ["Платежи", "ежемесячно"]], n: "Возврат НДС 22% с каждого платежа." },
+      { title: "Беспроцентная рассрочка", kv: [["ПВ", "от 20%"], ["Срок", "до 30.09.2028"], ["Платежи", "ежемесячно / ежеквартально"], ["Остаток", "до 30.09.2028"]], n: "Возврат НДС 22% с каждого платежа." },
+      { title: "Отсрочка", kv: [["ПВ", "от 40%"], ["Срок", "до 30.09.2028"], ["Ставка", "6% годовых"], ["Остаток", "до 30.09.2028"]], n: "Без промежуточных платежей. Возврат НДС 22% с каждого платежа." }
+    ],
+    calcs: [{ lot: "Офис № 59", info: "2 корпус · 7 этаж · 70,4 м²", price: "49 772 800 ₽", cap: "стоимость",
+      cols: [
+        { h: "Беспроцентная рассрочка · ежеквартально", rows: [["hi", "ПВ 20% · 12.2026", "9 954 560 ₽"], ["", "Март 2027", "5 688 320 ₽"], ["", "Июнь 2027", "5 688 320 ₽"], ["", "Сентябрь 2027", "5 688 320 ₽"], ["", "Декабрь 2027", "5 688 320 ₽"], ["", "Март 2028", "5 688 320 ₽"], ["", "Июнь 2028", "5 688 320 ₽"], ["hi", "Остаток · 30.09.2028", "5 688 320 ₽"]] },
+        { h: "Лизинг · ежемесячно", rows: [["hi", "ПВ 20% · 12.2026", "9 954 560 ₽"], ["", "Цена с учётом лизинга", "102 691 660 ₽"], ["", "Ежемесячный платёж", "768 661 ₽"], ["save", "− НДС 22%", "18 518 168 ₽"], ["save", "− налог на прибыль 25%", "21 043 373 ₽"], ["", "Выкупной платёж", "1–3%"], ["save", "Потенциальная экономия", "39 561 541 ₽"], ["hi", "Итоговая стоимость", "63 130 119 ₽"]] }
+      ] }] }
+];
+
+const esc = s => String(s);
+const mortHTML = m => `<div class="card"><h4>Ипотека</h4><ul class="mort">${m.map(x => x.no ? `<li class="no">${x.no}<em>отсутствует</em></li>` : `<li>${x.t}${x.s ? `<span>${x.s}</span>` : ""}</li>`).join("")}</ul><p class="note">Подробный расчёт на встрече.</p></div>`;
+const instHTML = i => `<div class="card"><h4>${i.title}</h4><dl class="kv"><div><dt>Первоначальный взнос</dt><dd>${i.pv}</dd></div><div><dt>Срок</dt><dd class="sm">${i.term}</dd></div><div><dt>Платёж</dt><dd class="${i.pay.length > 12 ? "sm" : ""}">${i.pay}</dd></div>${i.pay2 ? `<div><dt>${i.pay2[0]}</dt><dd>${i.pay2[1]}</dd></div>` : ""}</dl><div class="sched-h">График</div><ul class="sched">${i.sched.map(([d, v]) => `<li><span>${d}</span><b>${v}</b></li>`).join("")}</ul></div>`;
+const blockHTML = b => `<div class="card"><h4>${b.title}</h4><dl class="kv">${b.kv.map(([k, v]) => `<div><dt>${k}</dt><dd class="${v.length > 10 ? "sm" : ""}">${v}</dd></div>`).join("")}</dl>${b.n ? `<p class="note">${b.n}</p>` : ""}</div>`;
+const calcHTML = c => `<div class="calc"><div class="calc-lot"><div class="lot">${c.lot}<span>${c.info}</span></div>${c.old ? `<div class="price"><s>${c.old}</s><span>${c.oldCap}</span></div>` : ""}<div class="price"><b>${c.price}</b><span>${c.cap}</span></div></div><div class="calc-cols">${c.cols.map(col => `<div class="calc-col"><h5>${col.h}</h5>${col.rows.map(([cl, k, v]) => `<div class="row ${cl}"><span>${k}</span><b>${v}</b></div>`).join("")}${col.p ? `<p>${col.p}</p>` : ""}</div>`).join("")}</div></div>`;
+
+function render(id, push) {
+  const p = P.find(x => x.id === id) || P[0];
+  document.querySelectorAll(".pbtn").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.id === p.id)));
+  const fam = p.family === true ? "от 4%" : p.family === false ? "нет" : "—";
+  let h = `<div class="phead"><div class="eyebrow">${p.office ? "Бизнес-центр" : "Жилой комплекс"}</div><h3>${p.name}<small>${p.tag}</small></h3>${p.sub ? `<p style="margin:0;color:#e9dbde">${p.sub}</p>` : ""}<dl class="facts"><div><dt>Продажи</dt><dd>${p.deal}</dd></div>${p.office ? "" : `<div><dt>Семейная ипотека</dt><dd>${fam}</dd></div>`}</dl></div>`;
+  if (p.flag) h += `<div class="flag">${p.flag}</div>`;
+  h += `<div class="grid">${p.mort ? mortHTML(p.mort) : ""}${(p.inst || []).map(instHTML).join("")}${(p.blocks || []).map(blockHTML).join("")}</div>`;
+  if (p.note) h += `<p class="note">${p.note}</p>`;
+  (p.calcs || []).forEach((c, i) => { if (i === 0) h += `<h3 style="margin:10px 0 0">Пример расчёта</h3>`; h += calcHTML(c); });
+  if (p.calcs) h += `<p class="note">Расчёт предварительный, не является публичной офертой. Точный расчёт делается на встрече с клиентом; индивидуальные условия рассрочки согласуются.</p>`;
+  document.getElementById("panel").innerHTML = h;
+  if (push) { history.replaceState(null, "", "#" + p.id); hit("proj-" + p.id); }
+}
+
+const picker = document.getElementById("picker");
+P.forEach(p => { const b = document.createElement("button"); b.type = "button"; b.className = "pbtn"; b.dataset.id = p.id; b.innerHTML = `${p.name}<small>${p.short}</small>`; b.onclick = () => render(p.id, true); picker.appendChild(b); });
+
+document.getElementById("sum-body").innerHTML = P.map(p => {
+  const fam = p.family === true ? '<span class="ok">от 4%</span>' : p.family === false ? '<span class="dash">нет</span>' : '<span class="dash">—</span>';
+  const i = p.inst ? p.inst : [{ pv: "от 20%", term: "до 30.09.2028", pay: "ежемесячно / ежеквартально" }];
+  const pays = p.id === "era-1" ? "250 000 ₽<br><span class=\"dash\">до 50 м²: 150 000 ₽</span>" : [...new Set(i.map(x => x.pay))].join(" / ");
+  return `<tr><td class="proj"><a href="#${p.id}">${p.name}</a><span>${p.tag}</span></td><td>${p.deal}</td><td>${fam}</td><td>${[...new Set(i.map(x => x.pv))].join(" / ")}</td><td>${[...new Set(i.map(x => x.term))].join("<br>")}</td><td>${pays}</td></tr>`;
+}).join("");
+
+function fromHash(scroll) {
+  const id = location.hash.slice(1);
+  if (P.some(p => p.id === id)) { render(id, false); hit("proj-" + id); if (scroll) document.getElementById("by-project").scrollIntoView(); return true; }
+  return false;
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a) return;
+  const id = a.getAttribute("href").slice(1);
+  if (a.dataset.offer) hit("offer-" + a.dataset.offer);
+  if (P.some(p => p.id === id)) { e.preventDefault(); history.replaceState(null, "", "#" + id); fromHash(true); }
+});
+if (!fromHash(true)) render("ever", false);
+
+(() => {
+  const PROJ = { "ever": "Эвер", "era-1": "Эра, 1-я очередь", "era-2": "Эра, 2-я очередь", "twelve": "Твелв", "pyzh": "Пыжёвский", "eir": "ЭИР (офисы)" };
+  const dlg = document.getElementById("stats-dlg"), out = document.getElementById("stats-out");
+  const num = v => (v || 0).toLocaleString("ru-RU");
+  const get = async k => { try { const r = await fetch(`${STATS_API}/get/${STATS_NS}/${k}`); if (!r.ok) return 0; return (await r.json()).value || 0; } catch (e) { return null; } };
+  async function load() {
+    out.textContent = "Загружаю…";
+    const pk = Object.keys(PROJ);
+    const [visit, uniq, ...rest] = await Promise.all(["visit", "uniq", ...pk.map(k => "proj-" + k)].map(get));
+    if (visit === null) { out.textContent = "Не удалось загрузить статистику. Попробуйте ещё раз."; return; }
+    const rows = pk.map((k, i) => [k, rest[i] || 0]).sort((a, b) => b[1] - a[1]);
+    out.innerHTML = `<div class="stiles"><div><b>${num(uniq)}</b><span>Уникальные посетители</span></div><div><b>${num(visit)}</b><span>Заходы на страницу</span></div><div><b>${num(rows.reduce((t, x) => t + x[1], 0))}</b><span>Просмотры проектов</span></div></div><div class="table-box"><table><thead><tr><th>Проект</th><th>Просмотры</th></tr></thead><tbody>${rows.map(([k, v]) => `<tr><td class="proj">${PROJ[k]}</td><td>${num(v)}</td></tr>`).join("")}</tbody></table></div><button class="sbtn" id="stats-reload" type="button">Обновить цифры</button>`;
+    document.getElementById("stats-reload").onclick = load;
+  }
+  function open() { if (inFrame) out.textContent = "Статистика доступна только на сайте."; else load(); if (!dlg.open) { try { dlg.showModal(); } catch (e) { dlg.setAttribute("open", ""); } } }
+  dlg.addEventListener("close", () => { if (location.hash === "#stats") history.replaceState(null, "", location.pathname); });
+  document.getElementById("stats-x").onclick = () => dlg.close();
+  dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+  window.addEventListener("hashchange", () => { if (location.hash === "#stats") open(); });
+  if (location.hash === "#stats") open();
+  else {
+    hit("visit");
+    let first = false; try { if (!localStorage.getItem("tekta-seen")) { localStorage.setItem("tekta-seen", "1"); first = true; } } catch (e) {}
+    if (first) hit("uniq");
+  }
+})();
+</script>
+</body>
+</html>
