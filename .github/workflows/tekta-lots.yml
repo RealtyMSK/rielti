@@ -1,0 +1,27 @@
+name: Лоты Текты для калькулятора
+
+on:
+  schedule:
+    # 9:40, 14:40 и 20:40 по Москве
+    - cron: '40 6,11,17 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 tools/tekta_lots.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tekta/lots.json
+          if git diff --cached --quiet; then echo "Изменений нет"; else
+            git commit -m "Текта: обновление лотов"; git pull --rebase; git push; fi

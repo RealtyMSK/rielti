@@ -178,6 +178,15 @@ dialog.sdlg::backdrop { background: rgba(40, 14, 24, .55); }
 .stiles b { font: 700 28px/1 var(--display); color: var(--brand); }
 .stiles span { font-size: 13px; color: var(--muted); }
 .sbtn { justify-self: start; border: 0; background: var(--brand-soft); color: var(--brand); font-weight: 700; font-size: 14px; padding: 10px 16px; border-radius: 18px; }
+.lotform { display: flex; gap: 8px; flex-wrap: wrap; background: var(--card); border-radius: 26px; padding: 12px; }
+.lotin { flex: 1 1 260px; min-width: 0; border: 1px solid var(--line); background: var(--surface); border-radius: 18px; padding: 12px 16px; font: inherit; font-size: 16px; color: var(--ink); }
+.lotin:focus { outline: 2px solid var(--brand); outline-offset: 1px; }
+.lotbtn { border: 0; background: var(--brand); color: #fff; font-weight: 700; font-size: 15px; padding: 12px 22px; border-radius: 18px; cursor: pointer; }
+.lotbtn:hover { background: var(--brand-2); }
+#lotout { display: flex; flex-direction: column; gap: 8px; }
+#lotout:empty { display: none; }
+.calc-lot .chips .chip { background: var(--card); font-size: 13.5px; padding: 7px 12px; }
+.calc-lot .chips .chip[aria-pressed="true"] { background: var(--brand); color: #fff; }
 </style>
 </head>
 <body>
@@ -190,6 +199,7 @@ dialog.sdlg::backdrop { background: rgba(40, 14, 24, .55); }
   </div>
   <nav class="nav" id="nav" aria-label="Разделы">
     <a href="#top">Главное</a>
+    <a href="#calc">Расчёт по квартире</a>
     <a href="#by-project">Условия по ЖК</a>
     <a href="#summary">Сводка</a>
     <a href="#mortgage">Ипотека</a>
@@ -226,6 +236,10 @@ dialog.sdlg::backdrop { background: rgba(40, 14, 24, .55); }
     <a class="tile t5" href="#booking"><b>100 000 ₽</b><span>платная бронь квартиры, 500 000 ₽ — офиса</span></a>
   </div>
 </div>
+
+<div class="sechead" id="calc"><h2>Расчёт по квартире</h2><span class="fine">Вставьте ссылку на квартиру с сайта ЖК или её код</span></div>
+<form class="lotform" id="lotform" autocomplete="off"><input class="lotin" id="lotin" type="text" inputmode="url" placeholder="Например: twelve.ru/flats/TW-3-3-876 или ER-6-6-77" aria-label="Ссылка или код квартиры"><button class="lotbtn" type="submit">Рассчитать</button></form>
+<div id="lotout" aria-live="polite"></div>
 
 <div class="sechead" id="by-project"><h2>Условия по ЖК</h2><span class="fine">Выберите проект</span></div>
 <div class="chips" id="picker" role="group" aria-label="Проекты"></div>
@@ -420,6 +434,163 @@ if (P.some(p => p.id === start)) openProject(start, true); else render("ever");
     let first = false; try { if (!localStorage.getItem("tekta-seen")) { localStorage.setItem("tekta-seen", "1"); first = true; } } catch (e) {}
     if (first) hit("uniq");
   }
+})();
+
+// ---- Расчёт по конкретной квартире: ссылка или код лота -> условия и график ----
+(() => {
+  const form = document.getElementById("lotform"), inp = document.getElementById("lotin"), out = document.getElementById("lotout");
+  if (!form) return;
+  const NAMES = { ever: "Эвер", "era-1": "Эра · 1-я очередь", "era-2": "Эра · 2-я очередь", twelve: "Твелв", pyzh: "Пыжёвский", eir: "ЭИР" };
+  const PREF = { TW: "twelve", ER: "era", EV: "ever", P: "pyzh", AR: "eir" };
+  const SITES = { twelve: c => `https://twelve.ru/flats/${c}`, era: c => `https://era.center/flats/${c}`, ever: c => `https://ever.ru/flat/${c}` };
+  const rub = v => Math.round(v).toLocaleString("ru-RU") + " ₽";
+  const MON = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
+  const now = new Date(), cur = now.getFullYear() * 12 + now.getMonth();
+  const mi = iso => +iso.slice(0, 4) * 12 + (+iso.slice(5, 7) - 1);
+  const dd = iso => iso.slice(8, 10) + "." + iso.slice(5, 7) + "." + iso.slice(0, 4);
+  const mname = m => MON[m % 12] + " " + Math.floor(m / 12);
+  const today = String(now.getDate()).padStart(2, "0") + "." + String(now.getMonth() + 1).padStart(2, "0") + "." + now.getFullYear();
+  let LOTS = null, UPD = "";
+
+  async function loadLots() {
+    if (LOTS) return LOTS;
+    const r = await fetch("lots.json", { cache: "no-cache" });
+    if (!r.ok) throw new Error("нет базы");
+    const j = await r.json(); LOTS = j.lots; UPD = j.updated; return LOTS;
+  }
+  function parseCode(s) {
+    const m = String(s).toUpperCase().replace(/[‐–—]/g, "-").match(/\b(TW|ER|EV|AR|P)-\d+(?:-\d+){1,2}\b/);
+    return m ? m[0] : null;
+  }
+  // Какие условия относятся к лоту
+  function projOf(l) {
+    if (l.p === "era") return +l.k <= 3 ? "era-1" : "era-2";
+    return l.p;
+  }
+
+  // Рассрочка с фиксированным ежемесячным платежом и промежуточными % платежами
+  function plan(price, o) {
+    const rows = [], gone = [];
+    const pv = price * o.pv;
+    rows.push(["hi", `ПВ ${Math.round(o.pv * 100)}% · ${today}`, rub(pv)]);
+    let paid = pv;
+    const stepM = new Set();
+    const steps = o.steps.filter(([d]) => { if (mi(d) < cur) { gone.push(d); return false; } return true; });
+    steps.forEach(([d]) => stepM.add(mi(d)));
+    const end = mi(o.end);
+    let n = 0;
+    for (let m = cur + 1; m < end; m++) if (!stepM.has(m)) n++;
+    if (o.pay && n) rows.push(["", `Ежемесячно · ${n} ${n % 10 === 1 && n % 100 !== 11 ? "платёж" : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? "платежа" : "платежей"}`, rub(o.pay)]);
+    paid += (o.pay || 0) * n;
+    steps.forEach(([d, p]) => { rows.push(["", `${Math.round(p * 100)}% · до ${dd(d)}`, rub(price * p)]); paid += price * p; });
+    const rest = price - paid;
+    rows.push(["hi", `Остаток · ${dd(o.end)}`, rub(Math.max(rest, 0))]);
+    let note = o.note || "";
+    if (rest < 0) note += " Сумма платежей больше цены: ежемесячный платёж и остаток согласуются индивидуально.";
+    if (gone.length) note += ` Промежуточные платежи с прошедшими сроками (${gone.map(dd).join(", ")}) в расчёт не включены.`;
+    return { h: o.h, rows, p: note.trim() };
+  }
+  // Остаток после ПВ равными платежами — помесячно или поквартально
+  function even(price, o) {
+    const pv = price * o.pv, end = mi(o.end), ms = [];
+    for (let m = cur + 1; m <= end; m++) if (!o.q || m % 3 === 2) ms.push(m);
+    if (!ms.length) ms.push(end);
+    const each = (price - pv) / ms.length;
+    const rows = [["hi", `ПВ ${Math.round(o.pv * 100)}% · ${today}`, rub(pv)]];
+    if (o.q) { ms.slice(0, -1).forEach(m => rows.push(["", mname(m), rub(each)])); }
+    else rows.push(["", `Ежемесячно · ${ms.length - 1} мес.`, rub(each)]);
+    rows.push(["hi", `Последний платёж · ${dd(o.end)}`, rub(each)]);
+    return { h: o.h, rows, p: o.note || "" };
+  }
+  function deferral(price, o) {
+    const pv = price * o.pv, rest = price - pv;
+    const days = Math.max(0, (new Date(o.end) - now) / 864e5);
+    const pct = rest * o.rate * days / 365;
+    return { h: o.h, rows: [["hi", `ПВ ${Math.round(o.pv * 100)}% · ${today}`, rub(pv)], ["", "Без промежуточных платежей", "—"], ["", `6% годовых за ${Math.round(days / 30.4)} мес.`, rub(pct)], ["hi", `Остаток · ${dd(o.end)}`, rub(rest + pct)]], p: "Проценты посчитаны простым способом на остаток; точную сумму даст застройщик. Возврат НДС 22% с каждого платежа." };
+  }
+  function ann(loan, rate, years) {
+    const r = rate / 12, n = years * 12;
+    return loan * r / (1 - Math.pow(1 + r, -n));
+  }
+  function mort(price, o) {
+    const pv = price * o.pv, loan = price - pv;
+    const rows = [["hi", `ПВ ${String(o.pv * 100).replace(".", ",")}%`, rub(Math.ceil(pv / 1000) * 1000)], ["", "Сумма кредита", rub(loan)]];
+    o.rates.forEach(([label, r, y]) => rows.push(["", `${label} · ${y} лет`, rub(ann(loan, r, y)) + "/мес"]));
+    return { h: o.h, rows, p: o.note };
+  }
+
+  function variants(l, price) {
+    const pr = projOf(l), big = l.a >= 50, is4E = /^4[ЕE]$/.test(l.rl);
+    const M = { pv: 0.201, h: "Ипотека", note: "Платёж ориентировочный, аннуитет. Ставка 4,4% действует 18 месяцев, дальше по условиям банка. Подробный расчёт на встрече." };
+    const resMort = mort(price, { ...M, rates: [["Субсидия 4,4%", 0.044, 30], ["Субсидия от 11,9%", 0.119, 30], ["Классическая от 17,5%", 0.175, 30]] });
+    switch (pr) {
+      case "ever": return [plan(price, { h: "Рассрочка до 30.12.2027", pv: 0.2, pay: 120000, steps: [["2026-12-30", 0.1], ["2027-03-30", 0.1], ["2027-06-30", 0.1], ["2027-09-30", 0.2]], end: "2027-12-30" }), resMort];
+      case "era-1": return [plan(price, { h: "Рассрочка до 30.03.2028", pv: 0.3, pay: l.a < 50 ? 150000 : 250000, steps: [["2027-06-30", 0.2], ["2027-12-30", 0.3]], end: "2028-03-30", note: l.a < 50 ? "Квартира до 50 м² — ежемесячно 150 000 ₽." : "" }), resMort];
+      case "era-2": {
+        const v = [];
+        const st = [["2027-05-30", 0.1], ["2028-01-30", 0.2], ["2028-08-30", 0.2]];
+        if (is4E && l.k === "6") v.push(plan(price, { h: "Декабрь · 4E в корпусе 6", pv: 0.2, pay: 200000, steps: st, end: "2029-02-28", note: "Уникальные условия декабря; подробности у персонального менеджера." }));
+        v.push(plan(price, { h: `Рассрочка до 28.02.2029 · ${big ? "от 50 м²" : "до 49,9 м²"}`, pv: 0.3, pay: big ? 250000 : 150000, steps: st, end: "2029-02-28" }));
+        v.push(mort(price, { ...M, rates: [["Семейная от 4%", 0.04, 30], ["Субсидия 4,4%", 0.044, 30], ["Классическая от 17,5%", 0.175, 30]], note: "Семейная ипотека — условия уточняются у банков-партнёров; доступна и комбо. Платежи ориентировочные." }));
+        return v;
+      }
+      case "twelve": return [
+        plan(price, { h: "Короткая · до 31.10.2027", pv: 0.3, pay: 120000, steps: [], end: "2027-10-31" }),
+        plan(price, { h: "Длинная · до 31.05.2028", pv: 0.2, pay: 120000, steps: [["2027-02-28", 0.1], ["2027-06-30", 0.2], ["2027-11-30", 0.2]], end: "2028-05-31" }),
+        resMort];
+      case "pyzh": return [
+        even(price, { h: "Беспроцентная · ежемесячно", pv: 0.3, end: "2029-06-30", note: "Пример: остаток после ПВ разбит на равные платежи. График согласуется с застройщиком." }),
+        even(price, { h: "Беспроцентная · ежеквартально", pv: 0.3, end: "2029-06-30", q: true })];
+      case "eir": return [
+        even(price, { h: "Беспроцентная рассрочка · ежеквартально", pv: 0.2, end: "2028-09-30", q: true, note: "Возврат НДС 22% с каждого платежа. Можно и ежемесячно." }),
+        deferral(price, { h: "Отсрочка", pv: 0.4, rate: 0.06, end: "2028-09-30" }),
+        mort(price, { h: "Ипотека · юрлица", pv: 0.25, rates: [["Льготно 8% до 09.2028", 0.08, 15]], note: "Возврат НДС по окончании строительства. Лизинг (ПВ от 20%, до 10 лет) считает менеджер." }),
+        mort(price, { h: "Ипотека · физлица", pv: 0.201, rates: [["от 18,9%", 0.189, 21]], note: "Платёж ориентировочный." })];
+    }
+    return [];
+  }
+
+  let cur_l = null, mode = "base", custom = 0;
+  function show(l) {
+    cur_l = l;
+    const pr = projOf(l), disc = l.site < l.base;
+    if (!["base", "site", "own"].includes(mode) || (mode === "site" && !disc)) mode = "base";
+    const price = mode === "own" && custom > 0 ? custom : mode === "site" ? l.site : l.base;
+    const kind = l.o ? `Офис № ${l.n}` : `Квартира ${l.rl || ""} № ${l.n}`;
+    const area = String(l.a).replace(".", ",");
+    const link = SITES[l.p] ? `<a class="back" href="${SITES[l.p](l.id)}" target="_blank" rel="noopener">Открыть на сайте ЖК ↗</a>` : "";
+    const opts = [["base", "Базовая цена", l.base]].concat(disc ? [["site", `Со скидкой на сайте −${Math.round((1 - l.site / l.base) * 100)}%`, l.site]] : []);
+    const vs = variants(l, price);
+    out.innerHTML = `<div class="calc"><div class="calc-lot">
+        <div class="eyebrow">${NAMES[pr]}</div>
+        <div class="lot">${kind}<span>Корпус ${l.k}${l.s && !l.o ? " · секция " + l.s : ""} · ${l.fl} этаж · ${area} м² · код ${l.id}</span></div>
+        ${l.bk ? `<div class="flag" style="font-size:13.5px">Лот сейчас в брони — уточните доступность.</div>` : ""}
+        ${disc ? `<div class="price"><s>${rub(l.base)}</s><span>базовая стоимость</span></div><div class="price"><b>${rub(l.site)}</b><span>цена со скидкой на сайте</span></div>` : `<div class="price"><b>${rub(l.base)}</b><span>стоимость</span></div>`}
+        <div class="sched-h">Считать от</div>
+        <div class="chips">${opts.map(([k, t]) => `<button type="button" class="chip" data-mode="${k}" aria-pressed="${mode === k}">${t}</button>`).join("")}<button type="button" class="chip" data-mode="own" aria-pressed="${mode === "own"}">Своя цена</button></div>
+        ${mode === "own" ? `<input class="lotin" id="ownprice" inputmode="numeric" placeholder="Цена, ₽" value="${custom ? custom.toLocaleString("ru-RU") : ""}">` : ""}
+        <p class="note">Платная бронь ${l.o ? "500 000" : "100 000"} ₽ входит в стоимость. База лотов от ${UPD}.</p>${link}
+      </div><div class="calc-cols">${vs.map(col => `<div class="calc-col"><h5>${col.h}</h5>${col.rows.map(([cl, k, v]) => `<div class="row ${cl}"><span>${k}</span><b>${v}</b></div>`).join("")}${col.p ? `<p>${col.p}</p>` : ""}</div>`).join("")}</div></div>
+      <p class="fine" style="margin:8px 6px 0">${pr === "ever" ? "По презентации рассрочка в Эвере считается от цены со скидкой. " : pr === "twelve" || pr === "era-1" ? "Скидка при рассрочке может отличаться от скидки на сайте — уточните у менеджера. " : ""}Расчёт предварительный, не является офертой.</p>`;
+    out.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { mode = b.dataset.mode; show(cur_l); if (mode === "own") document.getElementById("ownprice").focus(); });
+    const op = document.getElementById("ownprice");
+    if (op) op.onchange = () => { custom = +op.value.replace(/\D/g, ""); show(cur_l); };
+  }
+
+  async function run(text, fromUrl) {
+    const code = parseCode(text);
+    if (!code) { out.innerHTML = `<div class="flag">Не нашла код квартиры. Нужна ссылка на конкретную квартиру (например twelve.ru/flats/TW-3-3-876) или сам код.</div>`; return; }
+    out.innerHTML = `<p class="fine">Ищу ${code}…</p>`;
+    try { await loadLots(); } catch (e) { out.innerHTML = `<div class="flag">Не удалось загрузить базу квартир. Обновите страницу.</div>`; return; }
+    const l = LOTS.find(x => x.id.toUpperCase() === code);
+    if (!fromUrl) { history.replaceState(null, "", "?lot=" + code + "#calc"); hit("calc"); }
+    if (!l) { out.innerHTML = `<div class="flag">Лот <b>${code}</b> (${NAMES[PREF[code.split("-")[0]] === "era" ? (+code.split("-")[1] <= 3 ? "era-1" : "era-2") : PREF[code.split("-")[0]]] || "Текта"}) не найден среди свободных — скорее всего, он продан или снят с продажи. База от ${UPD}.</div>`; return; }
+    mode = projOf(l) === "ever" && l.site < l.base ? "site" : "base"; custom = 0;
+    show(l);
+  }
+  form.addEventListener("submit", e => { e.preventDefault(); run(inp.value); });
+  const q = new URLSearchParams(location.search).get("lot");
+  if (q) { inp.value = q; run(q, true); }
 })();
 </script>
 </body>
