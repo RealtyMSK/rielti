@@ -196,6 +196,38 @@ dialog.sdlg::backdrop { background: rgba(40, 14, 24, .55); }
 #lotout:empty { display: none; }
 .calc-lot .chips .chip { background: var(--card); font-size: 13.5px; padding: 7px 12px; }
 .calc-lot .chips .chip[aria-pressed="true"] { background: var(--brand); color: #fff; }
+
+/* Белые плашки с тонкой рамкой в цвете застройщика вместо розовых заливок */
+:root { --card: #ffffff; --surface: #fbf6f7; --frame: #e9d2d9; --shadow: 0 10px 28px -22px rgba(79, 29, 47, .45); }
+.brandcard, .nav, .box, .pjinfo, .card, .calc, .tblbox, .stiles div { border: 1.5px solid var(--frame); box-shadow: var(--shadow); }
+.internal { background: #fff; box-shadow: inset 0 0 0 1.5px var(--frame); }
+.nav a:hover { background: var(--surface); }
+.fx { background: #fff; box-shadow: inset 0 0 0 1.5px var(--frame); }
+.fx:hover { filter: none; box-shadow: inset 0 0 0 1.5px var(--accent); }
+.fx-main { background: var(--brand); box-shadow: none; }
+.fx-main:hover { box-shadow: none; background: var(--brand-2); }
+.fx-hot { background: #fff; box-shadow: inset 4px 0 0 var(--accent), inset 0 0 0 1.5px var(--frame); }
+.fx-ag { background: #fff; box-shadow: inset 0 0 0 2px var(--accent); }
+.tile { background: #fff; border: 2px solid var(--tc, var(--frame)); box-shadow: var(--shadow); }
+.tile b { color: var(--tb, var(--brand)); }
+a.tile:hover { filter: none; transform: translateY(-1px); }
+.t1 { background: var(--brand); border-color: var(--brand); }
+.t1 b { color: #fff; }
+.t2 { --tc: #e7c3bb; --tb: #a4535f; }
+.t3 { --tc: #dcbfc9; --tb: var(--brand); }
+.t4 { --tc: #d6c4dc; --tb: #6d4a7a; }
+.t5 { --tc: #c3d7c7; --tb: #3f6a4b; }
+.t6 { --tc: #e0ccb2; --tb: #8a6233; }
+.chip { background: #fff; box-shadow: inset 0 0 0 1.5px var(--frame); }
+.chip:hover { background: var(--surface); }
+.chip[aria-pressed="true"] { box-shadow: none; }
+.kv .big { background: #fff; box-shadow: inset 0 0 0 1.5px var(--frame); }
+.flag { background: #fff; }
+.bt:not(.d) { background: #fff; border: 1.5px solid var(--frame); box-shadow: var(--shadow); }
+.calc-lot { border: 1.5px solid var(--frame); background: #fff; }
+.calc-lot .chips .chip { background: #fff; }
+.dhead { border-bottom: 1.5px solid var(--frame); }
+.calc-cols .basis { grid-column: 1 / -1; justify-self: start; background: var(--brand); color: #fff; font-weight: 700; font-size: 14px; border-radius: 14px; padding: 8px 14px; }
 </style>
 </head>
 <body>
@@ -579,8 +611,8 @@ if (P.some(p => p.id === start)) openProject(start, true); else render("ever");
         <div class="chips">${opts.map(([k, t]) => `<button type="button" class="chip" data-mode="${k}" aria-pressed="${mode === k}">${t}</button>`).join("")}<button type="button" class="chip" data-mode="own" aria-pressed="${mode === "own"}">Своя цена</button></div>
         ${mode === "own" ? `<input class="lotin" id="ownprice" inputmode="numeric" placeholder="Цена, ₽" value="${custom ? custom.toLocaleString("ru-RU") : ""}">` : ""}
         <p class="note">Платная бронь ${l.o ? "500 000" : "100 000"} ₽ входит в стоимость. База лотов от ${UPD}.</p>${link}
-      </div><div class="calc-cols">${vs.map(col => `<div class="calc-col"><h5>${col.h}</h5>${col.rows.map(([cl, k, v]) => `<div class="row ${cl}"><span>${k}</span><b>${v}</b></div>`).join("")}${col.p ? `<p>${col.p}</p>` : ""}</div>`).join("")}</div></div>
-      <p class="fine" style="margin:8px 6px 0">${pr === "ever" ? "По презентации рассрочка в Эвере считается от цены со скидкой. " : pr === "twelve" || pr === "era-1" ? "Скидка при рассрочке может отличаться от скидки на сайте — уточните у менеджера. " : ""}Расчёт предварительный, не является офертой.</p>`;
+      </div><div class="calc-cols"><div class="basis">Расчёт от ${mode === "own" ? "своей цены" : mode === "site" ? "цены со скидкой на сайте" : "базовой цены сайта"} · ${rub(price)}</div>${vs.map(col => `<div class="calc-col"><h5>${col.h}</h5>${col.rows.map(([cl, k, v]) => `<div class="row ${cl}"><span>${k}</span><b>${v}</b></div>`).join("")}${col.p ? `<p>${col.p}</p>` : ""}</div>`).join("")}</div></div>
+      <p class="fine" style="margin:8px 6px 0">Все суммы посчитаны от ${mode === "base" ? "базовой цены сайта" : mode === "site" ? "цены со скидкой на сайте" : "введённой цены"}. Скидку при рассрочке уточняйте у менеджера. Расчёт предварительный, не является офертой.</p>`;
     out.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { mode = b.dataset.mode; show(cur_l); if (mode === "own") document.getElementById("ownprice").focus(); });
     const op = document.getElementById("ownprice");
     if (op) op.onchange = () => { custom = +op.value.replace(/\D/g, ""); show(cur_l); };
@@ -594,7 +626,7 @@ if (P.some(p => p.id === start)) openProject(start, true); else render("ever");
     const l = LOTS.find(x => x.id.toUpperCase() === code);
     if (!fromUrl) { history.replaceState(null, "", "?lot=" + code + "#calc"); hit("calc"); }
     if (!l) { out.innerHTML = `<div class="flag">Лот <b>${code}</b> (${NAMES[PREF[code.split("-")[0]] === "era" ? (+code.split("-")[1] <= 3 ? "era-1" : "era-2") : PREF[code.split("-")[0]]] || "Текта"}) не найден среди свободных — скорее всего, он продан или снят с продажи. База от ${UPD}.</div>`; return; }
-    mode = projOf(l) === "ever" && l.site < l.base ? "site" : "base"; custom = 0;
+    mode = "base"; custom = 0;
     show(l);
   }
   form.addEventListener("submit", e => { e.preventDefault(); run(inp.value); });
