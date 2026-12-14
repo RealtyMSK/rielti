@@ -186,6 +186,22 @@ dialog::backdrop { background: rgba(20, 21, 25, .55); }
   .nav hr, .nav .cap, .nav .secs { display: none; }
 }
 @media (max-width: 620px) { header.top { padding: 20px; } .card { padding: 18px; } }
+#calc .lc-form { display: grid; gap: 10px; background: var(--card); border-radius: 26px; padding: 16px; }
+.lc-row { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 8px; }
+@media (max-width: 760px) { .lc-row { grid-template-columns: 1fr 1fr; } .lc-row .lc-link { grid-column: 1 / -1; } .lc-row .lc-go { grid-column: 1 / -1; } }
+.lc-row label { display: grid; gap: 4px; font-size: 12.5px; font-weight: 700; color: var(--muted); min-width: 0; }
+.lc-row input { border: 1px solid var(--line); background: var(--surface); border-radius: 16px; padding: 11px 14px; font: inherit; font-size: 16px; color: var(--fg); min-width: 0; }
+.lc-row input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lc-go { align-self: end; border: 0; background: var(--accent); color: #fff; font-weight: 700; font-size: 15px; padding: 12px 22px; border-radius: 16px; }
+.lc-go:hover { background: var(--accent-dark); }
+#lc-queue { display: grid; gap: 8px; }
+#lc-queue:empty { display: none; }
+#lc-out { margin-top: 14px; display: grid; gap: 14px; }
+#lc-out:empty { display: none; }
+#lc-out td.num { white-space: nowrap; text-align: right; }
+#lc-out td.num span, #lc-out td span.dash { display: block; font-size: 12.5px; }
+#lc-out tr.hl td { background: var(--accent-soft); font-weight: 700; }
+#lc-out .callout { margin: 0; }
 </style>
 </head><body>
 
@@ -202,6 +218,7 @@ dialog::backdrop { background: rgba(20, 21, 25, .55); }
     <a class="vtab" data-view="banks" href="#banki" aria-current="false">Банки</a>
     <div class="secs" id="usl-nav"><hr><div class="cap">Разделы</div>
     <a href="#offers">Супер предложения</a>
+    <a href="#calc">Расчёт по квартире</a>
     <a href="#by-project">Условия по ЖК</a>
     <a href="#projects">Сводка по ЖК</a>
     <a href="#installments">Рассрочки</a>
@@ -252,6 +269,21 @@ dialog::backdrop { background: rgba(20, 21, 25, .55); }
 
 
 <!-- ============ ПО ЖК ============ -->
+<section id="calc">
+  <h2>Расчёт по квартире</h2>
+  <p class="sub">Вставьте ссылку на квартиру с сайта ЖК — комплекс определится сам. Перенесите со страницы квартиры спеццену (красную) и, по желанию, базовую цену.</p>
+  <form class="lc-form" id="lc-form" autocomplete="off">
+    <div class="lc-row">
+      <label class="lc-link">Ссылка на квартиру<input id="lc-link" type="text" inputmode="url" placeholder="lsr.ru/msk/kvartiry-v-novostroikah/parkside/flat/…"></label>
+      <label>Спеццена, ₽<input id="lc-red" type="text" inputmode="numeric" placeholder="16 224 534"></label>
+      <label>Базовая цена, ₽<input id="lc-black" type="text" inputmode="numeric" placeholder="необязательно"></label>
+      <button class="lc-go" type="submit">Рассчитать</button>
+    </div>
+    <div id="lc-queue"></div>
+  </form>
+  <div id="lc-out" aria-live="polite"></div>
+</section>
+
 <section id="by-project">
   <h2>Условия по ЖК</h2>
   <p class="sub">Выберите проект: ниже соберутся все условия, которые к нему относятся, с учётом сроков, удорожания и доступных программ.</p>
@@ -703,6 +735,109 @@ document.getElementById("rates").innerHTML = rates.map(([bank, r, term, lim]) =>
       ${res ? residential(p) + mortgage(p) + tradein() : ""}
       ${commercial(p)}`;
   }
+
+
+  // ---- Расчёт по конкретной квартире: ссылка с сайта ЖК + цена с экрана ----
+  (() => {
+    const form = document.getElementById("lc-form");
+    if (!form) return;
+    const link = document.getElementById("lc-link"), red = document.getElementById("lc-red"), black = document.getElementById("lc-black");
+    const qbox = document.getElementById("lc-queue"), out = document.getElementById("lc-out");
+    const SLUG = [[/luchi-?2|luchi-ii/, "Лучи 2"], [/luchi/, "Лучи"], [/zilart|zil-art/, "Зиларт"], [/obruch/, "Обручева 30"], [/wave|veyv|vejv/, "Вейв"], [/parks/, "Парксайд"], [/nebo|dmitrov/, "Дмитровское небо"]];
+    const MON = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
+    const GEN = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+    const now = new Date(), cur = now.getFullYear() * 12 + now.getMonth();
+    const mname = m => MON[m % 12] + " " + Math.floor(m / 12);
+    const rub = v => Math.round(v).toLocaleString("ru-RU") + " ₽";
+    const money = s => +String(s || "").replace(/[^\d]/g, "") || 0;
+    let group = null, pid = null;
+
+    function detect() {
+      const u = link.value.toLowerCase();
+      const hit = SLUG.find(([re]) => re.test(u));
+      if (hit && hit[1] === group) return;
+      if (hit) { group = hit[1]; pid = null; }
+      drawQueue(hit ? "" : (u.trim() ? "Не узнала ЖК по ссылке — выберите вручную:" : ""));
+    }
+    function drawQueue(msg) {
+      const gs = [...new Set(P.filter(p => p.res !== false).map(p => p.g))];
+      const opts = group ? P.filter(p => p.g === group && p.res !== false) : [];
+      if (opts.length === 1) pid = opts[0].id;
+      qbox.innerHTML = (msg || !group ? `<div class="pgroup"><span>ЖК</span>${gs.map(g => `<button type="button" class="pbtn" data-g="${g}" aria-pressed="${g === group}">${g}</button>`).join("")}</div>` : "")
+        + (group && opts.length > 1 ? `<div class="pgroup"><span>${group}: очередь / лот</span>${opts.map(p => `<button type="button" class="pbtn" data-p="${p.id}" aria-pressed="${p.id === pid}">${p.n}</button>`).join("")}</div>` : "")
+        + (group ? `<p class="note">ЖК: <b>${group}</b>${pid ? " · " + (P.find(p => p.id === pid).n || "") : ""}${opts.length > 1 && !pid ? " — выберите очередь или лот (видно по корпусу и сроку сдачи на странице квартиры)." : ""}</p>` : "");
+    }
+    qbox.addEventListener("click", e => {
+      const b = e.target.closest(".pbtn"); if (!b) return;
+      if (b.dataset.g) { group = b.dataset.g; pid = null; drawQueue("x"); }
+      if (b.dataset.p) { pid = b.dataset.p; drawQueue(""); }
+      if (out.innerHTML) calc();
+    });
+    link.addEventListener("input", detect);
+    [red, black].forEach(i => i.addEventListener("blur", () => { const v = money(i.value); i.value = v ? v.toLocaleString("ru-RU") : ""; }));
+
+    // Срок «остатка при ПВ 50%» -> число месяцев от текущего
+    function t50months(p) {
+      if (p.dkp) return 12;
+      const s = p.t50 || "";
+      const n = s.match(/(\d+)\s*месяц/); if (n) return +n[1];
+      const m = s.match(/(январ|феврал|март|апрел|ма[йя]|июн|июл|август|сентябр|октябр|ноябр|декабр)\D*(\d{4})/);
+      if (m) { const k = GEN.findIndex(g => g.startsWith(m[1].slice(0, 3))); return Math.max(1, +m[2] * 12 + k - cur); }
+      return 12;
+    }
+    const card = (h, body, note) => `<article class="card block"><h4>${h}</h4>${body}${note ? `<p class="note">${note}</p>` : ""}</article>`;
+    const kv = rows => `<div class="table-box"><table><tbody>${rows.map(([a, b, hi]) => `<tr${hi ? ' class="hl"' : ""}><td>${a}</td><td class="num">${b}</td></tr>`).join("")}</tbody></table></div>`;
+    const ann = (loan, r, y) => { const i = r / 12, n = y * 12; return loan * i / (1 - Math.pow(1 + i, -n)); };
+
+    function calc() {
+      const R = money(red.value), B = money(black.value);
+      if (!group) { out.innerHTML = `<p class="callout">Вставьте ссылку на квартиру или выберите ЖК.</p>`; return; }
+      if (!pid) { out.innerHTML = `<p class="callout">Выберите очередь или лот для <b>${group}</b>.</p>`; return; }
+      if (!R) { out.innerHTML = `<p class="callout">Введите спеццену (красную) со страницы квартиры.</p>`; red.focus(); return; }
+      const p = P.find(x => x.id === pid);
+      const mk = p.mk ? 0.055 : 0;
+      const t50 = t50months(p);
+      // Рассрочка: [ПВ, срок до остатка (мес), скидка, удорожание применимо, особый платёж]
+      const V = [[0.2, 3, 0, 1], [0.25, 9, 0, 1, [6, 0.25]], [0.3, 6, 0, 1], [0.5, t50, 0.02, 1], [0.7, 6, 0.05, 0], [0.8, 12, 0.05, 0]];
+      const rows = V.map(([pv, term, disc, up, extra]) => {
+        const price = R * (1 + (up ? mk : 0)) * (1 - disc);
+        let paid = price * pv, n = 0;
+        for (let m = 1; m < term; m++) { if (extra && m === extra[0]) { paid += price * extra[1]; continue; } n++; }
+        paid += 50000 * n;
+        const rest = Math.max(0, price - paid);
+        const lab = disc ? `скидка до ${disc * 100}%` : up && mk ? "+5,5%" : "";
+        return `<tr><td class="proj">${pv * 100}%${lab ? `<span>${lab}</span>` : ""}</td><td class="num">${rub(price)}</td><td class="num">${rub(price * pv)}</td><td>${n} × 50 000 ₽${extra ? `<br><span class="dash">+ 25% (${rub(price * 0.25)}) на 6-й месяц</span>` : ""}</td><td class="num"><b>${rub(rest)}</b><span class="dash">${mname(cur + term)}</span></td></tr>`;
+      }).join("");
+      let h = `<div class="phead"><h3>${p.g}<small>${p.n || ""}${p.k ? " · " + p.k : ""}</small></h3><dl class="facts">
+        <div><dt>Спеццена</dt><dd>${rub(R)}</dd></div>${B ? `<div><dt>Базовая цена</dt><dd>${rub(B)}</dd></div>` : ""}
+        <div><dt>Договор</dt><dd>${p.dkp ? "ДКП" : "ДДУ"}</dd></div><div><dt>Удорожание рассрочки</dt><dd class="${mk ? "hot" : ""}">${mk ? "+5,5%" : "нет"}</dd></div></dl></div>`;
+      h += card("Рассрочка · от спеццены", `<div class="table-box"><table><thead><tr><th>ПВ</th><th>Цена</th><th>Взнос сейчас</th><th>Ежемесячно</th><th>Остаток</th></tr></thead><tbody>${rows}</tbody></table></div>`,
+        `Остаток — последним платежом в указанный месяц. Скидки указаны максимальные («до»). ${mk ? "Удорожание +5,5% не применяется при ПВ 70% и 80%. " : ""}Есть вариант ПВ 20% с остатком под 8% годовых (6% со свидетельством о рождении ребёнка): ПВ ${rub(R * (1 + mk) * 0.2)}, остаток ${mname(cur + t50)}.`);
+      const cards = [];
+      (p.tr || []).forEach(k => {
+        const P5 = TR[k].price ? R * 0.95 : R;
+        const base = TR[k].price ? [["Цена со скидкой 5%", rub(P5)]] : [];
+        if (k === "s6") cards.push(card("Транши Сбербанка · 6 месяцев", kv([...base, ["1-й транш: ПВ 20,1% свои", rub(P5 * 0.201), 1], ["+ кредит в 1-м транше", rub(100000)], [`2-й транш · ${mname(cur + 6)}`, rub(P5 * 0.799 - 100000), 1]])));
+        if (k === "s12") cards.push(card("Транши Сбербанка · 12 месяцев", kv([...base, ["1-й транш: ПВ 20,1% свои", rub(P5 * 0.201), 1], ["+ 10% кредитных", rub(P5 * 0.099)], [`2-й транш 70% · ${mname(cur + 12)}`, rub(P5 * 0.7), 1]])));
+        if (k === "s24a") cards.push(card("Транши Сбербанка · 2 года, ПВ 20,1%", kv([...base, ["ПВ 20,1% свои", rub(P5 * 0.201), 1], ["+ 10% кредитных", rub(P5 * 0.099)], [`20% · ${mname(cur + 12)}`, rub(P5 * 0.2)], [`50% · ${mname(cur + 24)}`, rub(P5 * 0.5), 1]])));
+        if (k === "s24b") cards.push(card("Транши Сбербанка · 2 года, ПВ 30%", kv([...base, ["ПВ 30% свои", rub(P5 * 0.3), 1], ["+ кредит", rub(100000)], [`20% · ${mname(cur + 12)}`, rub(P5 * 0.2)], [`Остаток · ${mname(cur + 24)}`, rub(P5 * 0.5 - 100000), 1]])));
+      });
+      if (p.dkp) { const loan = R * 0.799; cards.push(card("Совкомбанк · сниженный платёж 12 мес", kv([["ПВ 20,1%", rub(R * 0.201), 1], ["Кредит (80%)", rub(loan)], ["Платёж в льготный период", rub(loan * 0.005) + "/мес", 1], ["Потом ставка до 18,49% · 30 лет", "≈ " + rub(ann(loan, 0.1849, 30)) + "/мес"]]), "Комиссия 0,5% от суммы кредита в месяц ≈ 4,4% годовых. Только ДКП.")); }
+      if (B) { const loan = B * 0.799; cards.push(card("Субсидированные ставки · от базовой цены", kv([["ПВ 20,1%", rub(B * 0.201), 1], ["Кредит", rub(loan)], ["Совкомбанк от 8,49% (первые 11 мес)", rub(ann(loan, 0.0849, 20)) + "/мес"], ["МКБ 11,9% · 15 лет", rub(ann(loan, 0.119, 15)) + "/мес"], ["ВТБ 13,4% · 30 лет", rub(ann(loan, 0.134, 30)) + "/мес"]]), "Платежи ориентировочные, аннуитет. Скидка зависит от ПВ."));
+      } else cards.push(card("Субсидированные ставки", `<p class="empty">Считаются от базовой («чёрной») цены — введите её выше, чтобы увидеть платежи.</p>`));
+      cards.push(card("Трейд-ин", kv([["ПВ 10%, цена +2,5%", rub(R * 1.025 * 0.1), 1], [`Остаток · ${mname(cur + 3)}`, rub(R * 1.025 * 0.9)], ["ПВ 25%, без удорожания", rub(R * 0.25), 1], [`Остаток · ${mname(cur + 6)}`, rub(R * 0.75)]]), "Бронь 60 дней за 150 000 ₽. Маркетинговая скидка применима."));
+      h += `<div class="two">${cards.join("")}</div><p class="note">Семейная ипотека — ВБРР, Уралсиб, Сбербанк (комбо 4,94–16,98%), расчёт у банка. Расчёт предварительный, не является офертой.</p>`;
+      out.innerHTML = h;
+      try { const u = new URL(location.href); u.hash = "calc"; u.search = "?" + new URLSearchParams({ p: pid, r: R, ...(B ? { b: B } : {}) }); history.replaceState(null, "", u); } catch (e) {}
+      window.track && track("calc", pid);
+    }
+    form.addEventListener("submit", e => { e.preventDefault(); calc(); });
+    const q = new URLSearchParams(location.search);
+    if (q.get("p") && P.some(x => x.id === q.get("p"))) {
+      pid = q.get("p"); group = P.find(x => x.id === pid).g; red.value = (+q.get("r") || 0).toLocaleString("ru-RU"); if (q.get("b")) black.value = (+q.get("b")).toLocaleString("ru-RU");
+      drawQueue(""); calc();
+    }
+  })();
 
   let current = P[1].id;
   try { current = localStorage.getItem("proj") || current; } catch (e) {}
